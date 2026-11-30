@@ -8,7 +8,8 @@
   "metadata": {
     "categories": {
       "search": { "title": { "en": "Search & web", "zh": "搜索与网页" } },
-      "knowledge": { "title": { "en": "Knowledge & skills", "zh": "知识与技能" } }
+      "knowledge": { "title": { "en": "Knowledge & skills", "zh": "知识与技能" } },
+      "models": { "title": { "en": "Models & providers", "zh": "模型与提供商" } }
     },
     "labels": {
       "phone-tested": { "title": { "en": "Phone tested", "zh": "手机实测" } }
@@ -61,6 +62,31 @@
           "publishTimestamp": 1792407891,
           "source": { "type": "npm" },
           "engines": { "dsh": ">=0.2.1-0 <0.3.0" }
+        }
+      ]
+    },
+    {
+      "name": "dsh-opencode-bridge",
+      "title": { "en": "OpenCode Bridge", "zh": "OpenCode Bridge" },
+      "description": {
+        "en": "Use OpenCode free models in DSH without an API key: LlmAdapter, model catalog refresh, context trimming and egress proxy rotation. Phone setup uses the native settings form.",
+        "zh": "无需 API Key 在 DSH 中使用 OpenCode 免费模型：LlmAdapter、模型目录刷新、上下文裁剪与出口代理轮换。手机端使用原生设置表单。"
+      },
+      "author": "Vikrant-Aleph",
+      "homepage": "https://github.com/Vikrant-Aleph/dsh-opencode-bridge#readme",
+      "repository": { "url": "https://github.com/Vikrant-Aleph/dsh-opencode-bridge" },
+      "metadata": {
+        "category": "models",
+        "labels": [],
+        "keywords": ["opencode", "bridge", "free-models", "llm-adapter", "provider"]
+      },
+      "dist-tags": { "latest": "1.2.4" },
+      "versions": [
+        {
+          "version": "1.2.4",
+          "publishTimestamp": 1795955388,
+          "source": { "type": "npm" },
+          "engines": { "dsh": ">=0.2.1-rc.2 <0.3.0" }
         }
       ]
     }

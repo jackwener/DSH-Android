@@ -258,6 +258,17 @@ extension network requests of its own.
   "running" plugin with nothing to open. Not a WebView: it would mean shipping dsh's web app (60+ client packages,
   webserver, api-gateway) for plugin pages alone.
 
+### 6.1 dsh-opencode-bridge
+
+`dsh-opencode-bridge` declares `dsh.client.platform: "web"` and injects `@deepseek-ai/dsh-client-connection`,
+`-ui-settings`, `-ui-slots` and `-locale`; its React settings panel and its `/api/opencode-bridge-*` handlers
+(registered on `ctx.connection.fetch`) both need the web client, and the Android profile disables the `connection`
+row and ships no `dsh-client-*` packages. The app therefore lists the package in `plugins/index.json`
+(category `models`) and renders its Schemastery `Config` through the normal native schema form in a dedicated card
+on the plugin detail screen — above the generic per-row forms, and never drawn a second time by them. Writes go
+through `android/ext/config/get|set`, save instantly and persist in the profile patch. Live log streaming, proxy
+testing and the context-trim inspector remain desktop-only. Key table: `docs/OPENCODE-BRIDGE.md`.
+
 ## 7. DS-Bot
 
 Refused at install with `needs-web-services` (`connection`, `sessionController`, `workspaceRegistry`). Checked:

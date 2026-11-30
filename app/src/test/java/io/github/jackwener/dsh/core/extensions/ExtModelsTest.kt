@@ -50,6 +50,34 @@ class ExtModelsTest {
         assertFalse(ExtPlugin(name = "empty").webOnly)
     }
 
+    @Test fun `bridge plugin exposes the entry id of its configurable bridge row`() {
+        val p = RpcJson.decodeFromString(ExtPlugin.serializer(), """{"name":"dsh-opencode-bridge",
+            "rows":[{"id":"bridge","module":"dsh-opencode-bridge","entryId":"e-bridge","configurable":true}]}""")
+        assertEquals("e-bridge", p.bridgeConfigEntryId)
+    }
+
+    @Test fun `bridge row is matched by id when its module differs`() {
+        val p = RpcJson.decodeFromString(ExtPlugin.serializer(), """{"name":"dsh-opencode-bridge",
+            "rows":[{"id":"dsh-opencode-bridge","module":"other-module","entryId":"e-id","configurable":true}]}""")
+        assertEquals("e-id", p.bridgeConfigEntryId)
+    }
+
+    @Test fun `a differently named plugin's matching row is ignored`() {
+        val p = RpcJson.decodeFromString(ExtPlugin.serializer(), """{"name":"not-the-bridge","rows":[
+            {"id":"bridge","module":"dsh-opencode-bridge","entryId":"e-bridge","configurable":true}]}""")
+        assertNull(p.bridgeConfigEntryId)
+    }
+
+    @Test fun `bridge plugin without a configurable bridge entry id returns null`() {
+        val notConfigurable = RpcJson.decodeFromString(ExtPlugin.serializer(), """{"name":"dsh-opencode-bridge",
+            "rows":[{"id":"bridge","module":"dsh-opencode-bridge","entryId":"e-bridge","configurable":false}]}""")
+        assertNull(notConfigurable.bridgeConfigEntryId)
+        val noEntryId = RpcJson.decodeFromString(ExtPlugin.serializer(), """{"name":"dsh-opencode-bridge",
+            "rows":[{"id":"dsh-opencode-bridge","module":"other-module","configurable":true}]}""")
+        assertNull(noEntryId.bridgeConfigEntryId)
+        assertNull(ExtPlugin(name = "dsh-opencode-bridge").bridgeConfigEntryId)
+    }
+
     @Test fun `skills use the engine's source field`() {
         val s = RpcJson.decodeFromString(SkillList.serializer(), """{"skills":[{"name":"x","source":"plugin","enabled":true,"removable":false,"path":"/n/node_modules/p/skills/x"}]}""")
         assertEquals(SkillOrigin.PLUGIN, s.skills.single().origin)

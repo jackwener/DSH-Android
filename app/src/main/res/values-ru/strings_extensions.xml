@@ -86,6 +86,9 @@
     <string name="ext_web_ui_host">Его инструменты, команды и другие части работают как обычно.</string>
     <string name="ext_web_ui_only">Здесь он не добавляет инструментов, команд или навыков: его возможности находятся в этом интерфейсе, поэтому на телефоне открыть нечего.</string>
     <string name="ext_web_ui_settings">Его конфигурацию можно изменить ниже в разделе «Настройки».</string>
+    <string name="ext_bridge_title">OpenCode Bridge (нативные настройки)</string>
+    <string name="ext_bridge_desc">Бесплатные модели OpenCode в DSH без API-ключа. На телефоне нет веб-панели; форма ниже — нативная.</string>
+    <string name="ext_bridge_native_note">Прокси, обновление моделей, уровень логов и лимиты запросов настраиваются ниже; живые логи и тест прокси доступны только в веб-панели.</string>
     <string name="ext_settings_inferred">Плагин не описывает формат конфигурации: поля ниже построены по текущей конфигурации и сохраняются как есть, их толкует сам плагин. Другие параметры смотри в README.</string>
     <string name="ext_setting_raw_all">Править всю конфигурацию как JSON (можно добавить другие параметры из README)</string>
     <string name="ext_setting_list_hint">По одному в строке</string>

@@ -58,6 +58,7 @@ import io.github.jackwener.dsh.core.extensions.ExtText
 import io.github.jackwener.dsh.core.extensions.FormField
 import io.github.jackwener.dsh.core.extensions.MarketIndex
 import io.github.jackwener.dsh.core.extensions.SchemaForm
+import io.github.jackwener.dsh.core.extensions.bridgeConfigEntryId
 import kotlinx.serialization.json.JsonPrimitive
 
 /** An installed plugin (§9.4): header, actions, README, what it adds, settings form, advanced. */
@@ -77,6 +78,8 @@ fun PluginDetailPage(vm: ExtensionsViewModel, name: String, onBack: () -> Unit) 
         return
     }
     var confirmRemove by remember { mutableStateOf(false) }
+    // The bridge's config row is drawn by BridgeSettingsCard, not the generic per-row form.
+    val bridgeEntryId = p.bridgeConfigEntryId
 
     Spacer(Modifier.height(8.dp))
     SettingsCard {
@@ -87,7 +90,7 @@ fun PluginDetailPage(vm: ExtensionsViewModel, name: String, onBack: () -> Unit) 
         if (p.webUi) SettingsRow(stringResource(R.string.ext_web_ui_title), listOfNotNull(
             stringResource(R.string.ext_web_ui_desc),
             stringResource(if (p.webOnly) R.string.ext_web_ui_only else R.string.ext_web_ui_host),
-            if (p.rows.any { it.configurable && it.entryId != null }) stringResource(R.string.ext_web_ui_settings) else null,
+            if (p.rows.any { it.configurable && it.entryId != null && it.entryId != bridgeEntryId }) stringResource(R.string.ext_web_ui_settings) else null,
         ).joinToString("\n"), leading = { StateDot(DotKind.Info) })
         p.suspended?.let { s ->
             SettingsRow(if (s.reason == "crash") stringResource(R.string.ext_suspended_crash, Fmt.relative(context, s.at)) else stringResource(R.string.ext_suspended_safe),
@@ -117,8 +120,11 @@ fun PluginDetailPage(vm: ExtensionsViewModel, name: String, onBack: () -> Unit) 
 
     Provides(p)
 
+    // The bridge's settings, native: its own card, above the generic per-row forms.
+    if (bridgeEntryId != null) BridgeSettingsCard(vm, bridgeEntryId)
+
     // Settings: one form per configurable row (instant save through config-editor).
-    val configurable = p.rows.filter { it.configurable && it.entryId != null }
+    val configurable = p.rows.filter { it.configurable && it.entryId != null && it.entryId != bridgeEntryId }
     if (configurable.isNotEmpty()) {
         SettingsGroupTitle(stringResource(R.string.ext_settings))
         configurable.forEach { row ->
@@ -146,6 +152,19 @@ fun PluginDetailPage(vm: ExtensionsViewModel, name: String, onBack: () -> Unit) 
         DButton(stringResource(R.string.cancel), { confirmRemove = false }, variant = BtnVariant.Outline)
         DButton(stringResource(R.string.ext_uninstall), { confirmRemove = false; vm.remove(name) }, variant = BtnVariant.Danger)
     }) { Text(stringResource(R.string.ext_uninstall_confirm, p.displayTitle), style = DshType.s14, color = c.labelSecondary) }
+}
+
+/**
+ * The dsh-opencode-bridge's settings, native: proxies, refresh interval and log level are edited
+ * here through the same config-editor form; live logs and proxy testing stay in the desktop web UI.
+ */
+@Composable
+private fun BridgeSettingsCard(vm: ExtensionsViewModel, entryId: String) {
+    val c = Dsh.colors
+    SettingsGroupTitle(stringResource(R.string.ext_bridge_title))
+    Text(stringResource(R.string.ext_bridge_desc), Modifier.padding(start = 4.dp, bottom = 8.dp), style = DshType.xs13, color = c.labelSecondary)
+    ConfigForm(vm, entryId)
+    Text(stringResource(R.string.ext_bridge_native_note), Modifier.padding(start = 4.dp, top = 6.dp), style = DshType.xxs12, color = c.labelTertiary)
 }
 
 @OptIn(ExperimentalLayoutApi::class)

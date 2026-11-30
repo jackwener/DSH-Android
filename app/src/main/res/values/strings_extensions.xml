@@ -86,6 +86,9 @@
     <string name="ext_web_ui_host">它的工具、命令等其他部分照常工作。</string>
     <string name="ext_web_ui_only">它在手机上没有提供工具、命令或技能，功能主要在这些界面里，所以启用后没有可打开的内容。</string>
     <string name="ext_web_ui_settings">它的配置可以在下方「设置」里修改。</string>
+    <string name="ext_bridge_title">OpenCode Bridge（原生设置）</string>
+    <string name="ext_bridge_desc">通过 OpenCode 免费模型为 DSH 提供模型服务，无需 API Key。手机端没有网页设置面板，下方表单是原生配置。</string>
+    <string name="ext_bridge_native_note">代理、模型刷新间隔、日志级别和请求限制在下方配置；实时日志与代理测试仅桌面网页端提供。</string>
     <string name="ext_settings_inferred">这个插件没有声明配置格式：下面按它当前的配置生成，改动直接写入，由插件自己解读。其他可用选项见 README。</string>
     <string name="ext_setting_raw_all">以 JSON 编辑全部配置（可加入 README 里的其他选项）</string>
     <string name="ext_setting_list_hint">每行一项</string>

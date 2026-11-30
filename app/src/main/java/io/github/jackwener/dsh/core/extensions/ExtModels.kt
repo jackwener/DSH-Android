@@ -210,6 +210,22 @@ data class ExtPlugin(
     }
 }
 
+/** The plugin name of the dsh ↔ OpenCode bridge (whose settings the app shows with a native card). */
+private const val BRIDGE_PLUGIN_NAME = "dsh-opencode-bridge"
+
+/**
+ * The configurable row of the installed bridge plugin, for the app's native settings card: its
+ * [ExtRow.entryId] when the row is configurable and belongs to (or is) the bridge; null otherwise.
+ */
+val ExtPlugin.bridgeConfigEntryId: String?
+    get() {
+        if (name != BRIDGE_PLUGIN_NAME) return null
+        return rows.firstOrNull { row ->
+            row.configurable && row.entryId != null &&
+                (row.module == BRIDGE_PLUGIN_NAME || row.id == BRIDGE_PLUGIN_NAME)
+        }?.entryId
+    }
+
 /**
  * A list read element by element: an element that does not decode becomes [onError]'s replacement
  * (or is skipped when it returns null), so one third-party entry cannot break the whole result.

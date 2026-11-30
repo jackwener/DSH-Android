@@ -86,6 +86,9 @@
     <string name="ext_web_ui_host">Its tools, commands and other parts work as usual.</string>
     <string name="ext_web_ui_only">It adds no tools, commands or skills here; what it offers is in that UI, so on the phone there is nothing to open.</string>
     <string name="ext_web_ui_settings">Its configuration can be changed under Settings below.</string>
+    <string name="ext_bridge_title">OpenCode Bridge (native settings)</string>
+    <string name="ext_bridge_desc">Use OpenCode free models in DSH without an API key. The phone has no web settings panel; the form below is native.</string>
+    <string name="ext_bridge_native_note">Proxies, model refresh, log level and request limits are configured below; live logs and proxy testing are desktop-web only.</string>
     <string name="ext_settings_inferred">This plugin declares no configuration format: the fields below follow its current configuration and are saved as entered; the plugin interprets them. See the README for other options.</string>
     <string name="ext_setting_raw_all">Edit the whole configuration as JSON (add other options from the README)</string>
     <string name="ext_setting_list_hint">One per line</string>
