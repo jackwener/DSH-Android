@@ -14,6 +14,7 @@ import io.github.jackwener.dsh.core.account.AccountRepository
 import io.github.jackwener.dsh.core.capability.CapabilityHub
 import io.github.jackwener.dsh.core.data.SecretStore
 import io.github.jackwener.dsh.core.data.SettingsRepository
+import io.github.jackwener.dsh.core.provider.EngineCatalog
 import io.github.jackwener.dsh.core.provider.ReasoningLevels
 import io.github.jackwener.dsh.core.provider.renderProfilePatch
 import io.github.jackwener.dsh.core.session.SessionModel
@@ -65,7 +66,8 @@ class EngineBackgroundStartException(cause: Throwable) : Exception("foreground s
  * one (`initialize`) is the default; each conversation sends its own (`android/session/model`, #53).
  */
 data class EngineRoute(val provider: String, val model: String, val effort: String) {
-    val isDeepSeek: Boolean get() = provider.startsWith("deepseek-")
+    /** The engine's own DeepSeek routes only: a plugin's route id is not the app's to interpret. */
+    val isDeepSeek: Boolean get() = provider in EngineManager.DEEPSEEK_ROUTES
 }
 
 /** The selected third-party route could not be initialized (engine fell back to DeepSeek). */
@@ -117,6 +119,21 @@ class EngineManager @Inject constructor(
     private val _route = MutableStateFlow<EngineRoute?>(null)
     /** Route of the running engine (null while stopped). A settings change that differs waits until no run is active. */
     val route: StateFlow<EngineRoute?> = _route.asStateFlow()
+    private val _catalog = MutableStateFlow(EngineCatalog.Empty)
+    /**
+     * The engine's model directory (`android/models/list`, plugin-guard): the provider routes plugins register in
+     * the engine, with the models each lists. Empty until this process's engine answers, then the last answer
+     * ([catalog] reads it, and [io.github.jackwener.dsh.core.data.SettingsRepository] keeps a copy).
+     */
+    val catalogFlow: StateFlow<EngineCatalog> = _catalog.asStateFlow()
+
+    init {
+        // The picker shows what the last start answered before this process asks the engine again.
+        scope.launch {
+            val stored = runCatching { settings.current().engineCatalog }.getOrNull() ?: return@launch
+            if (_catalog.value.isEmpty) _catalog.value = stored
+        }
+    }
     private var activeRoute: EngineRoute?
         get() = _route.value
         set(v) { _route.value = v }
@@ -144,6 +161,21 @@ class EngineManager @Inject constructor(
     /** The default model's route (`initialize`; conversations send their own, [sessionRoute]). */
     private fun wantedRoute(st: io.github.jackwener.dsh.core.data.Settings, hasKey: Boolean): EngineRoute =
         SessionModels.route(SessionModels.default(st), st, engineReasoning ?: st.reasoningCatalog, deepSeekRoute(hasKey))
+
+    /**
+     * The model directory to resolve and list with: what this process's engine answered, else what the last
+     * start stored. A conversation saved on a plugin's model must not read as gone before the first answer.
+     */
+    fun catalog(st: io.github.jackwener.dsh.core.data.Settings): EngineCatalog = EngineCatalog.effective(_catalog.value, st.engineCatalog)
+
+    /**
+     * Ask the engine for its model directory now (the composer's model menu opened): a plugin's catalog changes
+     * from day to day, so the menu does not trust an answer from an earlier start. Nothing while stopped.
+     */
+    fun refreshModels() {
+        val peer = sdkIfReady() ?: return
+        scope.launch { refreshCatalog(peer) }
+    }
 
     /** The engine route of one conversation's model (#53; an available one, see SessionModels.resolve). */
     suspend fun sessionRoute(m: SessionModel): EngineRoute {
@@ -283,6 +315,22 @@ class EngineManager @Inject constructor(
         runCatching { settings.setReasoningCatalog(catalog) }.onFailure { Log.w(TAG, "could not store reasoning levels", it) }
     }
 
+    /**
+     * Ask the engine for its model directory (`android/models/list`, plugin-guard; ENGINE-CONTRACT §A2) and keep
+     * it: the composer lists the models plugins provide (no app-side provider entry, no hand-written ids), and a
+     * conversation saved on one stays available. Unanswered (a timeout, an engine without the method) keeps the
+     * stored directory.
+     */
+    private suspend fun refreshCatalog(peer: JsonRpcPeer) {
+        val result = runCatching { withTimeout(30_000) { peer.request("android/models/list") } }
+            .onFailure { Log.w(TAG, "android/models/list unavailable", it) }.getOrNull() ?: return
+        val catalog = EngineCatalog.parse(result) ?: return
+        // A retired generation's answer describes providers that process no longer has.
+        if (sdk !== peer) return
+        _catalog.value = catalog
+        runCatching { settings.setEngineCatalog(catalog) }.onFailure { Log.w(TAG, "could not store the engine's models", it) }
+    }
+
     private suspend fun startLocked(st: io.github.jackwener.dsh.core.data.Settings, hasKey: Boolean): JsonRpcPeer {
         _state.value = EngineState.Starting
         val t0 = System.currentTimeMillis()
@@ -348,6 +396,8 @@ class EngineManager @Inject constructor(
             })
             startupMillis = System.currentTimeMillis() - t0
             _state.value = EngineState.Ready
+            // Not awaited: the directory feeds the picker and route resolution, not this start's `initialize`.
+            scope.launch { refreshCatalog(peer) }
             // bind = :engine process + service up (Android); boot = Node + dsh until account/state answers.
             Log.i(TAG, "engine gen $gen ready in ${startupMillis}ms (bind ${tBound - t0}, boot ${tBooted - tBound}, initialize ${System.currentTimeMillis() - tBooted})")
             scope.launch { delay(RestartPolicy.STABLE_MS); if (generation == gen && sdk === peer) restarts.recordHealthy() }
@@ -573,8 +623,14 @@ class EngineManager @Inject constructor(
     private fun Bundle.pfd(key: String): ParcelFileDescriptor =
         @Suppress("DEPRECATION") (getParcelable<ParcelFileDescriptor>(key) ?: error("missing $key"))
 
-    private companion object {
-        const val TAG = "EngineManager"
+    companion object {
+        /**
+         * The DeepSeek routes the engine registers: the app lists those from its own models, never from the
+         * engine's directory (which includes them, see [EngineCatalog]).
+         */
+        val DEEPSEEK_ROUTES = setOf("deepseek-official", "deepseek-account")
+
+        private const val TAG = "EngineManager"
         const val IDLE_MS = 5 * 60_000L
         /** Native crashes within RestartPolicy.WINDOW_MS that turn 兼容模式 on (#66: they come in bursts of 2–3 at a start). */
         const val JIT_CRASHES = 2

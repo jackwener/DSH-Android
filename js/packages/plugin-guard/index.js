@@ -35,6 +35,7 @@ import { checkCommand, isReadOnlyCommand, refusalText } from './hardline.js'
 import { setupExperience } from './experience.js'
 import { setupContinuation } from './continuation.js'
 import { setupSessionModel } from './session-model.js'
+import { listEngineModels } from './engine-models.js'
 import { setupSessionFork } from './session-fork.js'
 import { setupObservations } from './observations.js'
 
@@ -390,6 +391,8 @@ export function apply(ctx, config = {}) {
     }],
     // ── 7. reasoning levels per model route (the composer's 推理强度; #46) ──────
     ['android/models/reasoning', params => reasoningLevels(ctx.get('llm'), params?.models)],
+    // ── 7b. the engine's model directory (the app's picker; plugins register their own) ──
+    ['android/models/list', () => listEngineModels(ctx, message => log(ctx, 'warn', message))],
   ])
   ctx.on('sdk-extensions/resolve', method => methods.get(method))
   // ── 8. per-conversation model (#53) ─────────────────────────────────────────

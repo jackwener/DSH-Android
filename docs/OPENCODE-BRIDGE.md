@@ -10,7 +10,8 @@ Install from the in-app market, category "Models & providers" (entry category `m
 The npm package is `dsh-opencode-bridge@1.2.4` (MIT, author Vikrant-Aleph,
 https://github.com/Vikrant-Aleph/dsh-opencode-bridge). It requires Node `>=20.18.1` and declares no `dsh` engine
 range; its peer dependencies require `@deepseek-ai/dsh-*` `>=0.2.1-rc.2`. The plugin exports
-`name = 'dsh-opencode-bridge'` and `inject = ['llm']`.
+`name = 'dsh-opencode-bridge'` and `inject = ['llm']`. As published it does not load on the Android profile;
+see Limitations.
 
 ## Native settings
 
@@ -53,6 +54,34 @@ Schemastery `Config` through the app's normal native schema form; edits save ins
 | `dumpRequestsTo` | — (unset) | Diagnostic: write every outgoing request body to this file; never enable by default. |
 | `bunTransport` | `true` | Use the Bun transport when available. |
 
+## Models in the composer
+
+The app keeps no hand-written list of the bridge's models. Once the engine has started, and again whenever the model
+menu opens, it calls the plugin-guard RPC `android/models/list` over the SDK channel (the channel of
+`android/models/reasoning`, not the web client's `/api/*` routes). The engine answers with every provider route
+registered in dsh's `llm` service and the models each lists at that moment:
+`{ providers: [ { id, name?, models: [ { id, name?, description? } ] } ] }`.
+
+`js/packages/plugin-guard/engine-models.js` implements it with `llm.listProviders()`, then `await llm.listModels(id)`
+per provider on a 20 s deadline. Providers are asked in parallel, so the app waits one deadline rather than one per
+provider, and one hung adapter cannot hold its request. A provider that cannot list comes back with `models: []` and
+stays in the answer, so its route remains visible even when it lists nothing.
+
+The bridge registers its routes through dsh's `llm` service (`registerAdapter`, `registerModelDiscovery`), so they
+appear in that answer with no app-side registration. The app shows plugin-provided providers as read-only sections of
+the composer's model menu, under the display names the engine reports: a model can be picked, the provider itself
+cannot be edited there. The providers the app already renders from its own settings, and the DeepSeek routes, are
+filtered out so nothing is listed twice. Selecting one routes the turn through `android/session/model` like any other
+provider, and dsh validates that the route is registered. No API key is needed for the bridge: its adapter supplies
+the free lane (`apiKey` defaults to `public`).
+
+The app stores the last list it received and uses it until the engine sends a newer one. A conversation pinned to a
+bridge model therefore still resolves after a restart, before the engine has refreshed anything, instead of looking
+like a model whose provider disappeared.
+
+No model id is hard-coded anywhere: the bridge's catalog changes from day to day, and the engine is the only source
+of truth for it.
+
 ## What the phone does not have
 
 Three endpoint families are registered on the web client's connection and do not exist on Android: live log
@@ -69,13 +98,21 @@ are missing.
 2. Open its detail screen; the native card lists the plugin's config keys.
 3. Adjust `baseUrl` or `apiKey` only if you need a non-default endpoint.
 4. Lower `modelRefreshIntervalMs` to force a faster catalog refresh.
-5. Open the model picker and confirm the OpenCode models are listed.
+5. Open the model picker and confirm the OpenCode models are listed in the bridge's own section.
 
 ## Limitations
 
+- The plugin does not load on the Android profile as published: `lib/code-mode.js` statically imports
+  `@deepseek-ai/dsh-tool-executor-ptc` (line ~20), a package the Android engine image does not ship, so the module
+  throws before its own `ptcRuntime === undefined` guard (line ~56) can cope with a missing PTC runtime. `1.2.4` is
+  the latest npm release and still has the static import. The fix belongs upstream: a lazy `await import(...)`, or the
+  PTC package declared as an optional peer. Rewriting that one import as a guarded dynamic import in try/catch is a
+  local, uncommitted patch to the installed plugin; it served only to check the model menu above on a device, it is
+  not a supported step, and a reinstall from the market overwrites it.
 - No web settings panel: the React half needs the web client and the `connection` row.
 - No live logs, proxy testing or context-trim inspector.
 - `trimCompletedReasoning` is volatile, so the phone cannot persist it through the profile; the engine may
   therefore omit it from the native form.
 - The plugin's PTC / Code Mode path is inactive because `ptc-runtime` is disabled on Android.
-- No device testing is claimed for this build.
+- No device testing is claimed for the build as published: the model menu above was exercised on a device only with
+  the local patch in the first bullet, which is not shipped.
