@@ -114,5 +114,7 @@ are missing.
 - `trimCompletedReasoning` is volatile, so the phone cannot persist it through the profile; the engine may
   therefore omit it from the native form.
 - The plugin's PTC / Code Mode path is inactive because `ptc-runtime` is disabled on Android.
-- No device testing is claimed for the build as published: the model menu above was exercised on a device only with
-  the local patch in the first bullet, which is not shipped.
+- No device testing is claimed for the model menu yet: the app-side picker needs an engine built from this branch,
+  because the release engine image predates `android/models/list`. The bridge itself was confirmed running on a
+  device (`1.2.4`, `npm · Running · 2 tools`) with the native settings card, using the local patch in the first
+  bullet, which is not shipped.
