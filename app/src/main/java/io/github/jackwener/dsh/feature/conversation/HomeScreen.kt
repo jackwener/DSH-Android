@@ -77,6 +77,12 @@ fun HomeScreen(vm: HomeViewModel, onSettings: (String?) -> Unit, onAutomation: (
     val currentId by vm.currentId.collectAsStateWithLifecycle()
     // Transient layers close before Back leaves home (BackHandlerAllowlistTest): the open drawer.
     BackHandler(drawer.isOpen) { scope.launch { drawer.close() } }
+    // The drawer sliding out (button or swipe) takes the keyboard down: it would otherwise stay over the sidebar.
+    val keyboard = androidx.compose.ui.platform.LocalSoftwareKeyboardController.current
+    val focusManager = androidx.compose.ui.platform.LocalFocusManager.current
+    LaunchedEffect(drawer) {
+        androidx.compose.runtime.snapshotFlow { drawer.targetValue }.collect { if (it == DrawerValue.Open) { keyboard?.hide(); focusManager.clearFocus() } }
+    }
     // Back in front with a conversation open (e.g. from the launcher after a background run): it is seen now.
     LifecycleResumeEffect(currentId) { vm.markSeen(); onPauseOrDispose {} }
     // Leaving the app: the floating ball / quick panel continues this conversation (#83); a new empty one is nothing to continue.
