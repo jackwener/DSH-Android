@@ -221,6 +221,24 @@ class ProvidersTest {
         assertFalse(go.keyOptional)
     }
 
+    @Test fun trustedRouterPreset() {
+        val tr = presetOf("trustedrouter")!!
+        assertEquals("https://api.trustedrouter.com/v1", tr.baseUrl)
+        assertEquals(listOf("trustedrouter/auto"), tr.models)
+        // The title is an ordinary stored header: editable, not a secret, and in the engine's patch.
+        val plan = planHeaders("trustedrouter", tr.headers, null)
+        assertEquals(listOf(ProviderHeader("X-Title", "DSH-Android")), plan.headers)
+        assertTrue(plan.write.isEmpty())
+        val p = ProviderConfig("trustedrouter", "trustedrouter", tr.name, tr.baseUrl, tr.models, hasKey = true, headers = plan.headers)
+        assertTrue(renderProfilePatch(listOf(p), true).contains("\"headers\":{\"X-Title\":\"DSH-Android\"}"))
+        // No other preset starts with extra headers.
+        assertEquals(listOf("trustedrouter"), PRESETS.filter { it.headers.isNotEmpty() }.map { it.id })
+        // Its `/models` entries carry limits, tools, image input and prices.
+        val m = parseModels("""{"data":[{"id":"moonshotai/kimi-k2.7-code","context_length":262144,"architecture":{"input_modalities":["text","image"],"output_modalities":["text"]},"pricing":{"prompt":"0.000000633","completion":"0.000003165","input_cache_read":"0.0000001266"},"top_provider":{"context_length":262144,"max_completion_tokens":235929},"supported_parameters":["tools","tool_choice","max_tokens"]}]}""").single()
+        assertEquals(262_144L, m.contextWindow); assertEquals(235_929, m.maxTokens)
+        assertEquals(true, m.tools); assertEquals(true, m.images); assertTrue(m.price != null)
+    }
+
     @Test fun headerRules() {
         assertTrue(isUsableHeaderName("x-opencode-session")); assertTrue(isUsableHeaderName("X-Api-Key"))
         assertFalse(isUsableHeaderName("bad header")); assertFalse(isUsableHeaderName("Content-Type")); assertFalse(isUsableHeaderName("host")); assertFalse(isUsableHeaderName(""))

@@ -50,6 +50,8 @@ data class ProviderPreset(
     val sessionHeader: String? = null,
     /** The editor offers the OpenAI Responses protocol ([API_RESPONSES]) besides Chat Completions (#59). */
     val responses: Boolean = false,
+    /** Extra request headers a new provider starts with (shown under 高级设置, where the user can edit or remove them). */
+    val headers: List<HeaderRow> = emptyList(),
 )
 
 /*
@@ -66,6 +68,7 @@ val PRESETS = listOf(
     ProviderPreset("gemini", "Google Gemini", "https://generativelanguage.googleapis.com/v1beta/openai", listOf("gemini-3.5-flash"), keysUrl = "https://aistudio.google.com/apikey", family = listOf("gemini")),
     ProviderPreset("xai", "xAI Grok", "https://api.x.ai/v1", listOf("grok-4"), keysUrl = "https://console.x.ai", family = listOf("grok")),
     ProviderPreset("openrouter", "OpenRouter", "https://openrouter.ai/api/v1", listOf("openrouter/auto"), keysUrl = "https://openrouter.ai/keys"),
+    ProviderPreset("trustedrouter", "TrustedRouter", "https://api.trustedrouter.com/v1", listOf("trustedrouter/auto"), keysUrl = "https://trustedrouter.com/console/api-keys?utm_source=dsh-android", headers = listOf(HeaderRow("X-Title", "DSH-Android"))),
     ProviderPreset("kimi", "Kimi (Moonshot)", "https://api.moonshot.cn/v1", listOf("kimi-k3"), keysUrl = "https://platform.kimi.com/console/api-keys", family = listOf("kimi", "moonshot")),
     ProviderPreset("zhipu", "智谱 GLM", "https://open.bigmodel.cn/api/paas/v4", listOf("glm-5.3"), keysUrl = "https://bigmodel.cn/usercenter/proj-mgmt/apikeys", family = listOf("glm")),
     ProviderPreset("qwen", "通义千问", "https://dashscope.aliyuncs.com/compatible-mode/v1", listOf("qwen3.8-max"), keysUrl = "https://bailian.console.aliyun.com/?tab=model#/api-key", family = listOf("qwen", "qwq")),

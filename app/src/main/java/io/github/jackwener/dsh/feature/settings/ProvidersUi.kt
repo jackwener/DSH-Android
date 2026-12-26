@@ -357,7 +357,7 @@ private fun ProviderEditor(vm: SettingsViewModel, existing: ProviderConfig?, pre
     val current = existing
     val needsKey = !preset.keyOptional && current?.hasKey != true
     // 高级设置: extra request headers and the per-conversation session header (js patch 18).
-    val headerRows = remember { mutableStateListOf<HeaderRow>().apply { addAll(headerRowsOf(existing)) } }
+    val headerRows = remember { mutableStateListOf<HeaderRow>().apply { addAll(if (existing != null) headerRowsOf(existing) else preset.headers) } }
     var sessionHeader by rememberSaveable { mutableStateOf(if (existing != null) existing.sessionHeader.orEmpty() else preset.sessionHeader.orEmpty()) }
     var advanced by rememberSaveable { mutableStateOf(existing?.headers?.isNotEmpty() == true || existing?.sessionHeader != null) }
     fun sessionHeaderOrNull() = sessionHeader.trim().ifEmpty { null }
